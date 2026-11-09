@@ -72,6 +72,13 @@ spacewalk . --summary         # Plain text output, including when piped
 spacewalk --help
 ```
 
+The header and `--summary` output show the free space available to your user on
+the scanned directory's filesystem. This value refreshes after each scan,
+including rescans after file operations. It describes the whole filesystem,
+regardless of the current zoom, filters, or `--apparent-size` setting. If the
+filesystem cannot be queried or the platform is unsupported, it shows
+`unavailable` (supported on Linux and macOS).
+
 ## Controls
 
 | Key | Action |

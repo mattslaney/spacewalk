@@ -307,6 +307,32 @@ fn renders_small_terminals_empty_search_and_modals_without_panicking() {
 }
 
 #[test]
+fn filesystem_free_space_is_visible_at_minimum_width_and_refreshes() {
+    let (_dir, mut app) = fixture();
+    app.browser.as_mut().unwrap().data.free_space = Some(12 * 1024 * 1024 * 1024);
+    app.browser
+        .as_mut()
+        .unwrap()
+        .set_view_filters(spacewalk::filters::ViewFilters {
+            min_size: Some(1000),
+            ..Default::default()
+        });
+    let screen = render(&mut app, 60, 20);
+    assert!(screen.contains("Filesystem free: 12.0 GiB"));
+    assert!(screen.contains("FILTERS:"));
+
+    app.browser.as_mut().unwrap().data.free_space = Some(0);
+    assert!(render(&mut app, 60, 20).contains("Filesystem free: 0 B"));
+    app.browser.as_mut().unwrap().data.free_space = None;
+    assert!(render(&mut app, 60, 20).contains("Filesystem free: unavailable"));
+
+    app.rescan();
+    wait(&mut app);
+    #[cfg(any(target_os = "linux", target_vendor = "apple"))]
+    assert!(app.browser.as_ref().unwrap().data.free_space.is_some());
+}
+
+#[test]
 fn summary_cli_reports_sizes_and_invalid_roots_fail() {
     let dir = tempfile::tempdir().unwrap();
     fs::write(dir.path().join("test.bin"), [0; 321]).unwrap();
@@ -319,6 +345,9 @@ fn summary_cli_reports_sizes_and_invalid_roots_fail() {
     let text = String::from_utf8_lossy(&output.stdout);
     assert!(text.contains("321 B"));
     assert!(text.contains("test.bin"));
+    assert!(text.contains("Filesystem free: "));
+    #[cfg(any(target_os = "linux", target_vendor = "apple"))]
+    assert!(!text.contains("Filesystem free: unavailable"));
     let output = Command::new(env!("CARGO_BIN_EXE_spacewalk"))
         .arg("--summary")
         .arg(dir.path().join("missing"))

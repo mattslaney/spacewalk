@@ -76,10 +76,25 @@ pub struct Options {
 #[derive(Debug)]
 pub struct Snapshot {
     pub root: PathBuf,
+    /// Bytes available to the current user on the root's filesystem at scan completion.
+    pub free_space: Option<u64>,
     pub nodes: Vec<Node>,
     pub errors: u64,
     pub elapsed: Duration,
     pub options: Options,
+}
+
+fn free_space(path: &Path) -> Option<u64> {
+    #[cfg(any(target_os = "linux", target_vendor = "apple"))]
+    {
+        let stat = rustix::fs::statvfs(path).ok()?;
+        stat.f_bavail.checked_mul(stat.f_frsize)
+    }
+    #[cfg(not(any(target_os = "linux", target_vendor = "apple")))]
+    {
+        let _ = path;
+        None
+    }
 }
 
 impl Snapshot {
@@ -229,6 +244,7 @@ pub(crate) fn scan_excluding(
             modified: meta.modified().ok(),
         }],
         root: root.clone(),
+        free_space: None,
         errors: 0,
         elapsed: Duration::ZERO,
         options,
@@ -341,6 +357,7 @@ pub(crate) fn scan_excluding(
     if snapshot.nodes[0].error.is_some() {
         snapshot.nodes[0].modified = None;
     }
+    snapshot.free_space = free_space(&snapshot.root);
     snapshot.elapsed = started.elapsed();
     Ok(snapshot)
 }

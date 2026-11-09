@@ -159,7 +159,19 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
             Style::default().fg(if state == "READY" { MUTED } else { WARN }),
         ),
     ]);
-    frame.render_widget(Paragraph::new(header), sections[0]);
+    let free_space = app.browser.as_ref().map_or_else(Line::default, |b| {
+        Line::from(Span::styled(
+            format!(
+                " Filesystem free: {}",
+                b.data
+                    .free_space
+                    .map(human_size)
+                    .unwrap_or_else(|| "unavailable".into())
+            ),
+            Style::default().fg(MUTED),
+        ))
+    });
+    frame.render_widget(Paragraph::new(vec![header, free_space]), sections[0]);
     if let Some(b) = app.browser.as_mut() {
         let total = &b.data.nodes[0];
         let errors = if b.data.errors > 0 {

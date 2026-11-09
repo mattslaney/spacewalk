@@ -68,6 +68,13 @@ fn main() -> Result<()> {
         human_size(snapshot.nodes[0].size),
         snapshot.nodes[0].files
     );
+    println!(
+        "Filesystem free: {}",
+        snapshot
+            .free_space
+            .map(human_size)
+            .unwrap_or_else(|| "unavailable".into())
+    );
     let mut children = snapshot.nodes[0].children.clone();
     children.sort_by_key(|&id| std::cmp::Reverse(snapshot.nodes[id].size));
     for id in children {
